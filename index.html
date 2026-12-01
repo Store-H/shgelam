@@ -839,7 +839,7 @@
     if (e.target.id === "cartModal") closeCart();
   }
 
-  function sendToWhatsApp() {
+function sendToWhatsApp() {
     const { totalQty, totalPrice, items } = calculateTotals();
     if (totalQty === 0 || items.length === 0) {
       alert("السلة فارغة حالياً.");
@@ -856,17 +856,37 @@
     }
 
     const cleanPhone = String(STORE_CONFIG.whatsappNumber || "").replace(/[^0-9]/g, "");
-    let message = `*طلب جديد من ${STORE_CONFIG.name}*\n\n`;
-    message += `*الاسم:* ${name}\n`;
-    message += `*العنوان:* ${address}\n`;
-    if (notes) message += `*ملاحظات:* ${notes}\n`;
-    message += `\n*المنتجات المطلوبة:*\n`;
-
-    for (const { prod, qty, unitPrice, subTotal } of items) {
-      message += `▪ ${prod.name} (${qty} × ${formatMoney(unitPrice)}) = ${formatMoney(subTotal)}\n`;
+    if (!cleanPhone) {
+      alert("رقم الواتساب غير مضبوط.");
+      return;
     }
 
-    message += `\n*الإجمالي النهائي:* ${formatMoney(totalPrice)}`;
+    const line = "════════════════════";
+    const dash = "────────────────────";
+
+    let message = `🛍️ *طلب جديد — ${STORE_CONFIG.name}*\n`;
+    message += `${line}\n`;
+    message += `👤 *الزبون:* ${name}\n`;
+    message += `📍 *العنوان:* ${address}\n`;
+    if (notes) {
+      message += `📝 *ملاحظات:* ${notes}\n`;
+    }
+    message += `${line}\n`;
+    message += `📋 *جدول المنتجات (${totalQty} قطعة):*\n\n`;
+
+    items.forEach(({ prod, qty, unitPrice, subTotal }, index) => {
+      const shadeTxt = prod.shade ? ` │ الدرجة: *${prod.shade}*` : "";
+      message += `*#${index + 1} │ ${prod.name}*\n`;
+      message += `الكمية: *${qty}* │ السعر: ${formatMoney(unitPrice)}${shadeTxt}\n`;
+      message += `المجموع: *${formatMoney(subTotal)}*\n`;
+      if (index < items.length - 1) {
+        message += `${dash}\n`;
+      }
+    });
+
+    message += `\n${line}\n`;
+    message += `🧾 *عدد القطع:* ${totalQty}\n`;
+    message += `💰 *الإجمالي النهائي:* *${formatMoney(totalPrice)}*`;
 
     const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
     window.open(url, "_blank", "noopener,noreferrer");
